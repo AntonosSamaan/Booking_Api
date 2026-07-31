@@ -1,190 +1,154 @@
 <?php
-//<?php
-/*
+
 namespace App\Http\Controllers\Api\Booking;
 
-use App\Models\Booking;
-use App\Models\Event;
-use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use App\Http\Resources\BookingResource;
-
-class BookingController extends Controller
-{
-    public function book(Request $request, $event_id)
-    {
-        // 1. البحث عن الفعالية (Event)
-        $event = Event::find($event_id);
-
-        if (!$event) {
-            return response()->json([
-                'success' => false,
-                'message' => "Event Not Found!",
-            ], 404);
-        }
-
-        $user = Auth::user();
-
-        // 2. التحقق مما إذا كان المستخدم قد حجز بالفعل في هذه الفعالية
-        $isBooked = Booking::where('user_id', $user->id)
-            ->where('event_id', $event_id)
-            ->exists();
-
-        if ($isBooked) {
-            return response()->json([
-                'success' => false,
-                'message' => "Already booked this event!",
-            ], 400);
-        }
-
-        // 3. التحقق من توفر مقاعد (Available Seats)
-        if ($event->available_seats <= 0) {
-            return response()->json([
-                'success' => false,
-                'message' => "Sold Out booked this event!",
-            ], 400);
-        }
-
-        // 4. إنشاء الحجز
-        $booking = Booking::create([
-            'user_id'  => $user->id,
-            'event_id' => $event_id,
-            'status'   => $request->status ?? "pending",
-        ]);
-
-        // 5. نقص عدد المقاعد المتاحة
-        $event->decrement('available_seats');
-
-        // 6. إرجاع الرد بنجاح مع استخدام Resource
-        return response()->json([
-            'message' => "Event Booked Successfully",
-            'booking' => new BookingResource($booking),
-        ], 201);
-    }
-}
-*/
-namespace App\Http\Controllers\Api\Booking;
-
+use App\Exceptions\Booking\BookingException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BookingRequest;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Models\Event;
-use Illuminate\Http\Request;
+use App\Notifications\BookingConfirmedNotification;
+use App\Traits\ApiResponseTrait;
+use Endroid\QrCode\QrCode;
+use Endroid\QrCode\Writer\PngWriter;
+use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Support\Facades\Auth as FacadesAuth;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @group Bookings
+ *
+ * Endpoints for creating and managing event bookings, QR codes, and check-in.
+ */
 class BookingController extends Controller
 {
-    //
+    use ApiResponseTrait;
+
+    /**
+     * List my bookings
+     *
+     * @authenticated
+     */
     public function index()
     {
+        $userId = FacadesAuth::id();
 
-        // Code to list all bookings
-        $userId = FacadesAuth::user()->id;
-        $bookings = Booking::with('event')->where('user_id', $userId)->get();
-        return response()->json([
-            'success' => true,
-            'data' =>  BookingResource::collection($bookings)
-        ]);
+        $bookings = Booking::with('event')
+            ->where('user_id', $userId)
+            ->get();
+
+        return $this->success(BookingResource::collection($bookings));
     }
+
+    /**
+     * List all bookings with full event & user data
+     *
+     * @authenticated
+     */
     public function allWData()
     {
-        // Code to list all bookings
         $bookings = Booking::with('event.category', 'user')->get();
-        return response()->json([
-            'success' => true,
-            'data' =>  BookingResource::collection($bookings)
-        ]);
+
+        return $this->success(BookingResource::collection($bookings));
     }
+
+    /**
+     * Get one of my bookings
+     *
+     * @authenticated
+     *
+     * @urlParam id integer required The booking ID. Example: 1
+     */
     public function show($id)
     {
-        $user = FacadesAuth::user()->id;
+        $userId = FacadesAuth::id();
 
-        $booking = Booking::with('event')->where('user_id', $user)->where('id', $id)->first();
+        $booking = Booking::with('event')
+            ->where('user_id', $userId)
+            ->where('id', $id)
+            ->first();
 
-        if (!$booking) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Booking not found'
-            ], 404);
+        if (! $booking) {
+            throw BookingException::notFound();
         }
-        return response()->json([
-            'success' => true,
-            'data' => new BookingResource($booking)
-        ]);
+
+        return $this->success(new BookingResource($booking));
     }
+
+    /**
+     * Get a booking with full event & user data
+     *
+     * @authenticated
+     *
+     * @urlParam id integer required The booking ID. Example: 1
+     */
     public function showWithData($id)
     {
+        $booking = Booking::with('event.category', 'user')
+            ->where('id', $id)
+            ->first();
 
-        $booking = Booking::with('event.category', 'user')->where('id', $id)->first();
-        // dd($booking);
-        if (!$booking) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Booking not found'
-            ], 404);
+        if (! $booking) {
+            throw BookingException::notFound();
         }
-        return response()->json([
-            'success' => true,
-            'data' => new BookingResource($booking)
-        ]);
+
+        return $this->success(new BookingResource($booking));
     }
 
+    /**
+     * Cancel (delete) my booking
+     *
+     * @authenticated
+     *
+     * @urlParam id integer required The booking ID. Example: 1
+     */
     public function destroy($id)
     {
-        $userId = FacadesAuth::user()->id;
+        $userId = FacadesAuth::id();
 
         $booking = Booking::where('user_id', $userId)->where('id', $id)->first();
-        if (!$booking) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Booking not found'
-            ], 404);
+
+        if (! $booking) {
+            throw BookingException::notFound();
         }
+
         $booking->delete();
-        return response()->json([
-            'success' => true,
-            'message' => 'Booking deleted successfully'
-        ]);
+
+        return $this->success(message: 'Booking deleted successfully');
     }
 
+    /**
+     * Create a booking
+     *
+     * @authenticated
+     *
+     * @urlParam eventId integer required The event ID to book. Example: 5
+     * @bodyParam status string The initial booking status. Defaults to "pending". Example: pending
+     */
     public function create(BookingRequest $request, $eventId)
     {
-        // $userId = FacadesAuth::user()->id;
-        $userId = FacadesAuth::user()->id;
-        if (!$userId) {
-            return response()->json([
-                'success' => false,
+        $userId = FacadesAuth::id();
 
-                'message' => 'User not authenticated ',
-            ], 401);
-        }
-        return DB::transaction(function () use ($eventId, $userId, $request) {
-
+        $booking = DB::transaction(function () use ($eventId, $userId, $request) {
             $event = Event::lockForUpdate()->find($eventId);
 
-            if (!$event) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Event not found'
-                ], 404);
+            if (! $event) {
+                throw BookingException::eventNotFound();
             }
 
             if ($event->available_seats <= 0) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'No available seats'
-                ], 400);
+                throw BookingException::seatsUnavailable();
             }
-            $bookingExists = Booking::where('user_id', $userId)->where('event_id', $eventId)->exists();
+
+            $bookingExists = Booking::where('user_id', $userId)
+                ->where('event_id', $eventId)
+                ->exists();
+
             if ($bookingExists) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Booking already exists'
-                ], 400);
+                throw BookingException::alreadyBooked();
             }
+
             $event->decrement('available_seats');
 
             $booking = Booking::create([
@@ -195,30 +159,143 @@ class BookingController extends Controller
 
             $booking->load(['user', 'event.category']);
 
-            return response()->json([
-                'success' => true,
-                'data' => new BookingResource($booking)
-            ], 201);
+            $booking->user->notify(new BookingConfirmedNotification($booking));
+
+            return $booking;
         });
+
+        return $this->created(new BookingResource($booking), 'Event booked successfully');
     }
+
+    /**
+     * Update my booking's status
+     *
+     * @authenticated
+     *
+     * @urlParam id integer required The booking ID. Example: 1
+     * @bodyParam status string Example: cancelled
+     */
     public function update(BookingRequest $request, $id)
     {
-        $userId = FacadesAuth::user()->id;
+        $userId = FacadesAuth::id();
 
         $booking = Booking::where('user_id', $userId)->where('id', $id)->first();
-        if (!$booking) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Booking not found'
-            ], 404);
+
+        if (! $booking) {
+            throw BookingException::notFound();
         }
+
         $booking->update([
             'status' => $request->status ?? $booking->status,
         ]);
-        return response()->json([
-            'success' => true,
-            'message' => 'Booking updated successfully',
-            'data' => new BookingResource($booking)
+
+        return $this->success(new BookingResource($booking), 'Booking updated successfully');
+    }
+
+    /**
+     * Get my booking's QR code
+     *
+     * @authenticated
+     *
+     * @urlParam id integer required The booking ID. Example: 1
+     */
+    public function qrCode($id)
+    {
+        $userId = FacadesAuth::id();
+
+        $booking = Booking::where('user_id', $userId)->where('id', $id)->first();
+
+        if (! $booking) {
+            throw BookingException::notFound();
+        }
+
+        $qrCode = new QrCode(
+            data: $booking->qr_code,
+            size: 300,
+            margin: 10,
+        );
+
+        $writer = new SvgWriter();
+        $result = $writer->write($qrCode);
+        $qrSvg = $result->getString();
+
+        return $this->success([
+            'qr_code' => $booking->qr_code,
+            'qr_image_base64' => 'data:image/svg+xml;base64,' . base64_encode($qrSvg),
+        ]);
+    }
+
+    /**
+     * Verify & check-in a booking via its QR code
+     *
+     * @authenticated
+     *
+     * @urlParam qrCode string required The booking's unique QR token.
+     */
+    public function verify($qrCode)
+    {
+        $booking = Booking::with(['event', 'user'])->where('qr_code', $qrCode)->first();
+
+        if (! $booking) {
+            throw BookingException::invalidQrCode();
+        }
+
+        if ($booking->checked_in_at) {
+            throw BookingException::alreadyCheckedIn($booking);
+        }
+
+        $booking->update([
+            'checked_in_at' => now(),
+        ]);
+
+        return $this->success(new BookingResource($booking), 'Booking checked in successfully');
+    }
+
+    /**
+     * Get a booking's QR code as a real image (PNG, falls back to SVG)
+     *
+     * Admins can access any booking's QR image; regular users can only
+     * access the QR image of a booking they own.
+     *
+     * @authenticated
+     *
+     * @urlParam booking integer required The booking ID. Example: 1
+     */
+    public function qrImage($id)
+    {
+        $user = FacadesAuth::user();
+
+        $booking = Booking::find($id);
+
+        if (! $booking) {
+            throw BookingException::notFound();
+        }
+
+        $isAdmin = strtolower($user->role) === 'admin';
+        $isOwner = $booking->user_id === $user->id;
+
+        if (! $isAdmin && ! $isOwner) {
+            throw BookingException::forbidden();
+        }
+
+        $qrCode = new QrCode(
+            data: $booking->qr_code,
+            size: 300,
+            margin: 10,
+        );
+
+        if (extension_loaded('gd')) {
+            $writer = new PngWriter();
+            $contentType = 'image/png';
+        } else {
+            $writer = new SvgWriter();
+            $contentType = 'image/svg+xml';
+        }
+
+        $result = $writer->write($qrCode);
+
+        return response($result->getString(), 200, [
+            'Content-Type' => $contentType,
         ]);
     }
 }

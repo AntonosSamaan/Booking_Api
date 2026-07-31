@@ -14,7 +14,7 @@ class RoleMiddleware
      * @param  Closure(Request): (Response)  $next
      */
     // public function handle(Request $request, Closure $next): Response
-   public function handle(Request $request, Closure $next, $role): Response
+   public function handle(Request $request, Closure $next, string ...$roles): Response
 {
     $user = $request->user();
 // dd($request->user());
@@ -26,7 +26,9 @@ class RoleMiddleware
         ], 401);
     }
 
-    if (strtolower($user->role) !== strtolower($role)) {
+    $allowedRoles = array_map('strtolower', $roles);
+
+    if (!in_array(strtolower($user->role), $allowedRoles)) {
         return response()->json([
             'message' => 'Unauthorized'
         ], 403);
