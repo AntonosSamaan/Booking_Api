@@ -1,52 +1,77 @@
-# Event Management & Booking System API
+# 🚀 Event Management & Booking System API
 
-A production-ready RESTful API built with Laravel 12 for managing events, bookings, payments, reviews, notifications, reports, and dashboard statistics.
+A production-ready RESTful API built with **Laravel 12** for managing events, bookings, payments, and user authentication.
 
----
-
-## Overview
-
-This project is a complete backend solution for an Event Management & Booking System. It provides secure REST APIs for managing users, events, bookings, payments, reviews, notifications, and reports.
-
-The project follows Laravel best practices with a clean and scalable architecture.
+This project follows Clean Architecture principles and demonstrates backend best practices including authentication, validation, API documentation, QR code generation, payment workflow, and reporting.
 
 ---
 
-## Features
+## ✨ Features
 
-- User Authentication (Register, Login, Logout)
-- Email Verification / OTP
-- Laravel Sanctum Authentication
-- Role-Based Access
-- Categories Management
-- Events Management
-- Booking Management
-- Payment Management
-- Reviews & Ratings
-- Notifications
-- Dashboard Statistics API
-- Reports API
-- RESTful API Architecture
-- Form Request Validation
-- API Resources
-- Custom Exception Handling
-- Clean JSON Responses
+- 🔐 JWT Authentication
+- 📧 Email Verification (OTP)
+- 👥 Role-Based Authorization
+- 🎫 Event Management
+- 🗂️ Category Management
+- 📅 Booking System
+- 📱 QR Code Generation
+- ✅ QR Code Check-in Verification
+- 💳 Payment Integration
+- 🔔 Notifications
+- ⭐ Reviews & Ratings
+- 📊 Dashboard Statistics API
+- 📄 Reports (PDF & CSV)
+- 🔍 Search & Filtering
+- 📚 Interactive API Documentation (Scramble / OpenAPI)
 
 ---
 
-## Tech Stack
+## 🛠 Tech Stack
 
 - Laravel 12
 - PHP 8+
 - MySQL
-- Laravel Sanctum
-- Eloquent ORM
-- REST API
+- JWT Authentication
 - Postman
+- Scramble (OpenAPI)
+- Git & GitHub
 
 ---
 
-## Installation
+## 📂 Project Structure
+
+```
+app/
+ ├── Http/
+ │   ├── Controllers/
+ │   ├── Requests/
+ │   └── Resources/
+ ├── Models/
+ ├── Services/
+ ├── Repositories/
+ ├── Notifications/
+ ├── Traits/
+ └── Exceptions/
+
+routes/
+database/
+```
+
+---
+
+## 📚 API Documentation
+
+After running the project locally:
+
+```
+http://127.0.0.1:8000/docs/api
+```
+
+Interactive API documentation is powered by **Scramble (OpenAPI)**.
+
+---
+
+## ⚙️ Installation
 
 ```bash
 git clone https://github.com/AntonosSamaan/Booking_Api.git
@@ -59,79 +84,75 @@ cp .env.example .env
 
 php artisan key:generate
 
-php artisan migrate
+php artisan migrate --seed
 
 php artisan serve
 ```
 
 ---
 
-## Authentication
-
-The API uses **Laravel Sanctum** for authentication.
-
-Protected endpoints require a valid Bearer Token.
-
----
-
-## API Modules
+## 📮 Main API Modules
 
 - Authentication
-- Users
 - Categories
 - Events
 - Bookings
-- Payments
 - Reviews
 - Notifications
+- Payments
 - Reports
 - Dashboard
 
 ---
 
-## Project Structure
+## 📷 Screenshots
 
-```
-app/
-├── Exceptions/
-├── Http/
-│   ├── Controllers/
-│   ├── Requests/
-│   └── Resources/
-├── Models/
-├── Notifications/
-└── Traits/
+### API Documentation
 
-database/
-routes/
-```
+> Add your Scramble Documentation screenshot here.
+
+### QR Code Generation
+
+> Add your QR Code API screenshot here.
+
+### Postman Collection
+
+> Add your Postman Collection screenshot here.
 
 ---
 
-## API Testing
+## 🎯 Learning Outcomes
 
-The API has been tested using **Postman**.
+This project helped me practice:
+
+- RESTful API Design
+- Clean Architecture
+- Repository Pattern
+- Service Layer
+- API Resources
+- Form Request Validation
+- Custom Exception Handling
+- JWT Authentication
+- QR Code Generation
+- Payment Workflow
+- Interactive API Documentation
 
 ---
 
-## Future Improvements
+## 👨‍💻 Author
 
-- Swagger / OpenAPI Documentation
-- Unit & Feature Testing
-- Docker Support
-- CI/CD Pipeline
+**Antonios Samaan**
 
----
-
-## Author
-
-**Antonos Samaan**
+Backend Laravel Developer
 
 GitHub:
 https://github.com/AntonosSamaan
 
+LinkedIn:
+(Add your LinkedIn profile here)
+
 ---
 
-## License
+## ⭐ If you like this project
 
-This project is licensed under the MIT License.
+Give it a ⭐ on GitHub if you found it useful.
