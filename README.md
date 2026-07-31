@@ -109,15 +109,14 @@ php artisan serve
 
 ### API Documentation
 
-> Add your Scramble Documentation screenshot here.
+> <img width="1901" height="919" alt="Screenshot_31-7-2026_144158_127 0 0 1" src="https://github.com/user-attachments/assets/0ba3ed36-ec48-4bc7-8aaf-31074c3d40fe" />
+.
 
 ### QR Code Generation
 
-> Add your QR Code API screenshot here.
+> <img width="1920" height="1030" alt="bookings qr-image - انطونيوس سمعان&#39;s Workspace 7_31_2026 2_36_22 PM" src="https://github.com/user-attachments/assets/6d4fe6c4-1cff-485b-a73e-d581c2e9e088" />
+.
 
-### Postman Collection
-
-> Add your Postman Collection screenshot here.
 
 ---
 
