@@ -148,9 +148,7 @@ GitHub:
 https://github.com/AntonosSamaan
 
 LinkedIn:
-(Add your LinkedIn profile here)
 
----
 
 ## ⭐ If you like this project
 
